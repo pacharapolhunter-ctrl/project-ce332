@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ระบบวิเคราะห์คะแนนนักศึกษา</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: linear-gradient(to right, #74ebd5, #ACB6E5);
+        }
+        .card {
+            border-radius: 15px;
+        }
+        .container-box {
+            background: rgba(255,255,255,0.9);
+            padding: 20px;
+            border-radius: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container mt-4">
+
+    <h1 class="text-center mb-4">📊 ระบบวิเคราะห์คะแนนนักศึกษา</h1>
+
+    <div class="container-box">
+
+        <!-- 🔹 ฟอร์ม -->
+        <div class="row g-3 mb-3">
+
+            <div class="col-md-3">
+                <form method="POST" class="card p-3">
+                    <input type="hidden" name="action" value="add">
+                    <h5>เพิ่มข้อมูล</h5>
+                    <input name="name" class="form-control mb-2" placeholder="ชื่อนักศึกษา" required>
+                    <input name="score" type="number" class="form-control mb-2" placeholder="คะแนน" required>
+                    <button class="btn btn-success">เพิ่ม</button>
+                </form>
+            </div>
+
+            <div class="col-md-3">
+                <form method="POST" class="card p-3">
+                    <input type="hidden" name="action" value="search">
+                    <h5>ค้นหา</h5>
+                    <input name="keyword" class="form-control mb-2" placeholder="พิมพ์ชื่อ">
+                    <button class="btn btn-primary">ค้นหา</button>
+                </form>
+            </div>
+
+            <div class="col-md-3">
+                <form method="POST" class="card p-3">
+                    <input type="hidden" name="action" value="sort">
+                    <h5>เรียงลำดับ</h5>
+                    <button class="btn btn-warning">เรียงคะแนนมาก→น้อย</button>
+                </form>
+            </div>
+
+            <div class="col-md-3">
+                <form method="POST" class="card p-3">
+                    <input type="hidden" name="action" value="clear">
+                    <h5>ล้างข้อมูล</h5>
+                    <button class="btn btn-danger" onclick="return confirm('ลบข้อมูลทั้งหมด?')">
+                        ลบทั้งหมด
+                    </button>
+                </form>
+            </div>
+
+        </div>
+
+        <!-- 🔹 ปุ่มหลัก -->
+        <div class="mb-3">
+            <form method="POST" style="display:inline;">
+                <input type="hidden" name="action" value="ai">
+                <button class="btn btn-dark">🤖 วิเคราะห์ด้วย AI</button>
+            </form>
+
+            <form method="POST" style="display:inline;">
+                <input type="hidden" name="action" value="graph">
+                <button class="btn btn-info">📊 แสดงกราฟ</button>
+            </form>
+        </div>
+
+        <!-- 🔹 ตาราง -->
+        <h4>📋 รายชื่อนักศึกษา</h4>
+        <table class="table table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>ลำดับ</th>
+                    <th>ชื่อ</th>
+                    <th>คะแนน</th>
+                    <th>เกรด</th>
+                    <th>จัดการ</th>
+                </tr>
+            </thead>
+
+            <tbody>
+            {% for s in students %}
+                <tr>
+                    <td>{{loop.index}}</td>
+                    <td>{{s.name}}</td>
+                    <td>{{s.score}}</td>
+                    <td>{{s.grade}}</td>
+                    <td>
+                        <form method="POST" style="display:inline;">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="name" value="{{s.name}}">
+                            <button class="btn btn-sm btn-danger">ลบ</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- 🔹 ผลการค้นหา -->
+        {% if search_result %}
+        <div class="card p-3 mb-3">
+            <h5>🔍 ผลการค้นหา</h5>
+            {% for s in search_result %}
+                <p>{{s.name}} - {{s.score}}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- 🔹 AI -->
+        {% if ai_result %}
+        <div class="card p-3 mb-3">
+            <h5>🤖 ผลการวิเคราะห์</h5>
+            <ul>
+            {% for r in ai_result %}
+                <li>{{r}}</li>
+            {% endfor %}
+            </ul>
+
+            <h6>🏆 อันดับสูงสุด 3 คน</h6>
+            <ol>
+            {% for s in top_bottom[0] %}
+                <li>{{s.name}} ({{s.score}})</li>
+            {% endfor %}
+            </ol>
+
+            <h6>📉 อันดับต่ำสุด 3 คน</h6>
+            <ol>
+            {% for s in top_bottom[1] %}
+                <li>{{s.name}} ({{s.score}})</li>
+            {% endfor %}
+            </ol>
+        </div>
+        {% endif %}
+
+        <!-- 🔹 กราฟ -->
+        {% if bar_graph %}
+        <div class="card p-3 mb-3">
+            <h5>📊 กราฟแท่ง (การกระจายเกรด)</h5>
+            <img class="img-fluid" src="data:image/png;base64,{{bar_graph}}">
+        </div>
+        {% endif %}
+
+        {% if pie_graph %}
+        <div class="card p-3 mb-3">
+            <h5>🥧 กราฟวงกลม (การกระจายเกรด)</h5>
+            <img class="img-fluid" src="data:image/png;base64,{{pie_graph}}">
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>
